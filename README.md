@@ -16,7 +16,7 @@ An interactive **3D Floating Island Command Hub** built with **Next.js 16**, **R
 - **Radial Skill Tree Constellation** — Interactive node graph mapping Cloud/IaC, DevOps & Automation, AI & Backend Frameworks, and Data skills.
 - **Certificates Showcase (`Certificates` Modal)** — Displays verified credentials (including **Microsoft Certified: Azure Fundamentals**) with direct photo preview, fullscreen inspect lightbox, copyable Credential ID / Cert Number, Microsoft Learn verification link, and PDF download.
 - **Command Search (`Ctrl+K`) & Contact Comms Modal** — Instant search jump across stations, projects, skills, and certificates.
-- **Visitor Alerts (`POST /api/visit`)** — Server-side Telegram Bot & Resend Email notification route with crawler filtering, session deduplication (`VisitTracker`), and IP/User-Agent cooldown throttling.
+- **Visitor Alerts (`POST /api/visit`)** — Server-side Telegram Bot notification route with crawler filtering, session deduplication (`VisitTracker`), and IP/User-Agent cooldown throttling.
 
 ---
 
@@ -26,7 +26,7 @@ An interactive **3D Floating Island Command Hub** built with **Next.js 16**, **R
 - **Language**: TypeScript 5, React 19
 - **3D Graphics**: Three.js (`GLTFLoader`, procedural geometry & canvas textures)
 - **Styling & UI**: Tailwind CSS 4, Framer Motion, Lucide Icons, Howler.js
-- **Alerts API**: Native `fetch` Route Handler (`/api/visit`) for Telegram Bot API & Resend Email
+- **Alerts API**: Native `fetch` Route Handler (`/api/visit`) for Telegram Bot API
 
 ---
 
@@ -44,7 +44,7 @@ An interactive **3D Floating Island Command Hub** built with **Next.js 16**, **R
    cp .env.example .env.local
    ```
 
-   Set your Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) and/or Email (`RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`) credentials.
+   Set your Telegram credentials (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
 3. Run the development server:
 

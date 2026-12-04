@@ -25,8 +25,8 @@ export interface AlertDeliveryResult {
     | 'bot_ignored'
     | 'localhost_ignored'
     | 'rate_limited';
-  delivered: Array<'telegram' | 'email'>;
-  failed: Array<{ channel: 'telegram' | 'email'; reason: string }>;
+  delivered: Array<'telegram'>;
+  failed: Array<{ channel: 'telegram'; reason: string }>;
 }
 
 const DEFAULT_COOLDOWN_MS = 10 * 60 * 1000;
@@ -211,70 +211,6 @@ async function sendTelegramAlert(ctx: VisitContext): Promise<void> {
   }
 }
 
-async function sendEmailAlert(ctx: VisitContext): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const to = process.env.ALERT_EMAIL_TO?.trim();
-  if (!apiKey || !to) return;
-
-  const from =
-    process.env.ALERT_EMAIL_FROM?.trim() || 'Portfolio Alert <onboarding@resend.dev>';
-
-  const rows: Array<[string, string]> = [
-    ['Time (IST)', ctx.timestampIst],
-    ['Page', ctx.path],
-    ['Location', ctx.location],
-    ['Device', `${ctx.device} (${ctx.viewport})`],
-    ['Referrer', ctx.referrer],
-    ['Timezone', ctx.timezone],
-    ['IP', ctx.ip],
-  ];
-
-  const textBody = [
-    'New Portfolio Visit Detected',
-    '',
-    ...rows.map(([label, value]) => `${label}: ${value}`),
-  ].join('\n');
-
-  const htmlRows = rows
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding:6px 12px;color:#94a3b8;font-weight:600;">${escapeHtml(
-          label
-        )}</td><td style="padding:6px 12px;color:#e2e8f0;">${escapeHtml(value)}</td></tr>`
-    )
-    .join('');
-
-  const htmlBody = `
-    <div style="font-family:system-ui,-apple-system,sans-serif;background:#050814;color:#e2e8f0;padding:20px;border-radius:12px;max-width:560px;">
-      <h2 style="margin:0 0 12px;color:#22d3ee;font-size:18px;">Portfolio Visitor Alert</h2>
-      <table style="width:100%;border-collapse:collapse;background:#0b1229;border-radius:8px;">
-        ${htmlRows}
-      </table>
-    </div>
-  `.trim();
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      from,
-      to: to.split(',').map((addr) => addr.trim()).filter(Boolean),
-      subject: `Portfolio Visit: ${ctx.location} (${ctx.device})`,
-      html: htmlBody,
-      text: textBody,
-    }),
-    signal: AbortSignal.timeout(5000),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Resend API ${res.status}: ${body.slice(0, 180)}`);
-  }
-}
-
 export async function processVisitAlert(
   headers: Headers,
   payload: VisitClientPayload
@@ -292,11 +228,8 @@ export async function processVisitAlert(
   const hasTelegram = Boolean(
     process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim()
   );
-  const hasEmail = Boolean(
-    process.env.RESEND_API_KEY?.trim() && process.env.ALERT_EMAIL_TO?.trim()
-  );
 
-  if (!hasTelegram && !hasEmail) {
+  if (!hasTelegram) {
     return { status: 'not_configured', delivered: [], failed: [] };
   }
 
@@ -305,24 +238,15 @@ export async function processVisitAlert(
     return { status: 'rate_limited', delivered: [], failed: [] };
   }
 
-  const tasks: Array<{ channel: 'telegram' | 'email'; run: Promise<void> }> = [];
-  if (hasTelegram) tasks.push({ channel: 'telegram', run: sendTelegramAlert(ctx) });
-  if (hasEmail) tasks.push({ channel: 'email', run: sendEmailAlert(ctx) });
-
-  const results = await Promise.allSettled(tasks.map((t) => t.run));
-  const delivered: Array<'telegram' | 'email'> = [];
-  const failed: Array<{ channel: 'telegram' | 'email'; reason: string }> = [];
-
-  results.forEach((result, idx) => {
-    const channel = tasks[idx].channel;
-    if (result.status === 'fulfilled') {
-      delivered.push(channel);
-    } else {
-      const reason =
-        result.reason instanceof Error ? result.reason.message : 'Unknown error';
-      failed.push({ channel, reason });
-    }
-  });
-
-  return { status: 'sent', delivered, failed };
+  try {
+    await sendTelegramAlert(ctx);
+    return { status: 'sent', delivered: ['telegram'], failed: [] };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'Unknown error';
+    return {
+      status: 'sent',
+      delivered: [],
+      failed: [{ channel: 'telegram', reason }],
+    };
+  }
 }
