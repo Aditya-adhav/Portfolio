@@ -61,12 +61,3 @@ An interactive **3D Floating Island Command Hub** built with **Next.js 16**, **R
    npm run lint
    npm run build
    ```
-
----
-
-## Deploying to Vercel
-
-1. Push the repository to GitHub.
-2. Import the project on [Vercel](https://vercel.com/new).
-3. Add the environment variables from `.env.example` under **Project Settings → Environment Variables**.
-4. Deploy — geolocation headers (`x-vercel-ip-city`, `x-vercel-ip-country`) are automatically picked up by `/api/visit` in production.
